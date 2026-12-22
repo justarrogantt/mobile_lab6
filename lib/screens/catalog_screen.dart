@@ -105,93 +105,94 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _catalog(BuildContext context, CatalogState state) {
-    final bloc = context.read<CatalogBloc>();
     final products = state.visibleProducts;
-    return CustomScrollView(
+    return ListView.builder(
       key: const PageStorageKey('catalog'),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: [
-        SliverToBoxAdapter(
-          child: Column(
+      itemCount: products.isEmpty ? 2 : products.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _catalogFilters(context, state, products.length);
+        }
+        if (products.isEmpty) {
+          return const _EmptyMessage('Товары не найдены');
+        }
+        return _ProductCard(product: products[index - 1]);
+      },
+    );
+  }
+
+  Widget _catalogFilters(BuildContext context, CatalogState state, int count) {
+    final bloc = context.read<CatalogBloc>();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            controller: _search,
+            onChanged: (value) => bloc.add(SearchChanged(value)),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              labelText: 'Поиск по названию',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: state.query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Очистить поиск',
+                      onPressed: () {
+                        _search.clear();
+                        bloc.add(const SearchChanged(''));
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (value) => bloc.add(SearchChanged(value)),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    labelText: 'Поиск по названию',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: state.query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Очистить поиск',
-                            onPressed: () {
-                              _search.clear();
-                              bloc.add(const SearchChanged(''));
-                            },
-                            icon: const Icon(Icons.close),
-                          ),
-                    border: const OutlineInputBorder(),
+              for (final category in ['', ...state.categories])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(
+                      category.isEmpty
+                          ? 'Все категории'
+                          : categoryLabel(category),
+                    ),
+                    selected: state.category == category,
+                    onSelected: (selected) {
+                      bloc.add(CategoryChanged(selected ? category : ''));
+                    },
                   ),
                 ),
-              ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    for (final category in ['', ...state.categories])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(
-                            category.isEmpty
-                                ? 'Все категории'
-                                : categoryLabel(category),
-                          ),
-                          selected: state.category == category,
-                          onSelected: (_) {
-                            bloc.add(
-                              CategoryChanged(
-                                state.category == category ? '' : category,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Expanded(child: Text('Найдено: ${products.length}')),
-                    PopupMenuButton<ProductSort>(
-                      tooltip: 'Сортировка',
-                      initialValue: state.sort,
-                      onSelected: (sort) => bloc.add(SortChanged(sort)),
-                      itemBuilder: (context) => [
-                        for (final sort in ProductSort.values)
-                          PopupMenuItem(value: sort, child: Text(sort.label)),
-                      ],
-                      icon: const Icon(Icons.sort),
-                    ),
-                  ],
-                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(child: Text('Найдено: $count')),
+              PopupMenuButton<ProductSort>(
+                tooltip: 'Сортировка',
+                initialValue: state.sort,
+                onSelected: (sort) => bloc.add(SortChanged(sort)),
+                itemBuilder: (context) => [
+                  for (final sort in ProductSort.values)
+                    PopupMenuItem(value: sort, child: Text(sort.label)),
+                ],
+                icon: const Icon(Icons.sort),
               ),
             ],
           ),
         ),
-        if (products.isEmpty)
-          const SliverFillRemaining(
-            hasScrollBody: false,
-            child: _EmptyMessage('Товары не найдены'),
-          )
-        else
-          _ProductList(products: products),
+        const SizedBox(height: 4),
       ],
     );
   }
@@ -204,9 +205,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
             .toList();
         return products.isEmpty
             ? const _EmptyMessage('В избранном пока нет товаров')
-            : CustomScrollView(
+            : ListView.builder(
                 key: const PageStorageKey('favorites'),
-                slivers: [_ProductList(products: products)],
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                itemCount: products.length,
+                itemBuilder: (context, index) =>
+                    _ProductCard(product: products[index]),
               );
       },
     );
@@ -229,24 +233,6 @@ class _EmptyMessage extends StatelessWidget {
   }
 }
 
-class _ProductList extends StatelessWidget {
-  const _ProductList({required this.products});
-
-  final List<Product> products;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-      sliver: SliverList.separated(
-        itemCount: products.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, index) => _ProductCard(product: products[index]),
-      ),
-    );
-  }
-}
-
 class _ProductCard extends StatelessWidget {
   const _ProductCard({required this.product});
 
@@ -258,7 +244,7 @@ class _ProductCard extends StatelessWidget {
     final rating = product.rating;
 
     return Card(
-      margin: EdgeInsets.zero,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(

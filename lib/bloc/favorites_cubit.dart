@@ -18,7 +18,11 @@ class FavoritesCubit extends Cubit<Set<int>> {
 
   void toggle(int id) {
     final ids = {...state};
-    if (!ids.add(id)) ids.remove(id);
+    if (ids.contains(id)) {
+      ids.remove(id);
+    } else {
+      ids.add(id);
+    }
     emit(Set.unmodifiable(ids));
 
     _save = _save.then((_) async {
