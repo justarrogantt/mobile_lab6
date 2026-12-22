@@ -135,6 +135,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               labelText: 'Поиск по названию',
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: state.query.isEmpty
                   ? null
@@ -146,7 +148,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       },
                       icon: const Icon(Icons.close),
                     ),
-              border: const OutlineInputBorder(),
+              border: const OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
         ),

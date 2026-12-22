@@ -39,7 +39,7 @@ class ProductApp extends StatelessWidget {
           title: 'Справочник продуктов',
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF226454),
+              seedColor: const Color(0xFF7042C4),
             ),
           ),
           home: const CatalogScreen(),
